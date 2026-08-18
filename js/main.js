@@ -12,7 +12,7 @@ import { fitToLength } from './fit.js';
 import * as store from './storage.js';
 import { renderResult, renderHistory, renderUserHighlights, esc } from './render.js';
 import { fileToJpegBase64 } from './ocr.js';
-import { quoteOfTheDay, computeStreak, streakMessage } from './daily.js';
+import { quoteOfTheDay, computeStreak, streakMessage, previousDayKey, FREEZE_MAX } from './daily.js';
 import { CHARACTERS } from './characters.js';
 import { exportProblem, exportBackup, readTransferFile, TransferError } from './transfer.js';
 
@@ -165,9 +165,11 @@ function paintStreak(attempts) {
   const streak = computeStreak(attempts);
   const msg = streakMessage(streak);
   const el = $('#streak-row');
+  const fz = $('#freeze-row');
 
   if (!streak.total) {
     el.innerHTML = `<span class="streak-msg ${msg.cls}">${msg.text}</span>`;
+    fz.innerHTML = '<span class="muted small">3日つづけて書くと「連続フリーズ」がひとつもらえる。1日休んでも記録が途切れなくなる保険。</span>';
     return;
   }
 
@@ -176,6 +178,22 @@ function paintStreak(attempts) {
 
   el.innerHTML = `${flame}<span class="streak-msg ${msg.cls}">${check}${esc(msg.text)}</span>`
     + `<span class="streak-total">通算 ${streak.total}日・${attempts.length}本</span>`;
+
+  // 在庫の氷を並べる（持っていない分は薄く出して、あと何個貯まるか見えるように）
+  const cubes = Array.from({ length: FREEZE_MAX }, (_, i) =>
+    `<span class="cube ${i < streak.freezes ? 'on' : 'off'}">🧊</span>`).join('');
+
+  const next = streak.freezes >= FREEZE_MAX
+    ? '<span class="muted small">満タン</span>'
+    : `<span class="muted small">あと${streak.toNextFreeze}日でもう1つ</span>`;
+
+  // 昨日フリーズに助けられていたら、それを伝える
+  const saved = streak.frozenDays.includes(previousDayKey())
+    ? '<span class="freeze-used">昨日は書けなかったけど、フリーズが記録を守ったよ</span>'
+    : '';
+
+  fz.innerHTML = `<span class="freeze-badge" title="1日休んでも連続記録が途切れない保険。${FREEZE_MAX}日つづけてひとつ、最大${FREEZE_MAX}つまで貯まる">`
+    + `連続フリーズ ${cubes} <b>${streak.freezes}</b>/${FREEZE_MAX}</span>${next}${saved}`;
 }
 
 async function refreshHome() {

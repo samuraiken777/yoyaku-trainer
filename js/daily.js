@@ -33,26 +33,70 @@ export function quoteOfTheDay(date = new Date()) {
   return QUOTES[n % QUOTES.length];
 }
 
+/** 何日連続でフリーズがひとつもらえるか。 */
+export const FREEZE_EVERY = 3;
+/** 貯めておける上限。 */
+export const FREEZE_MAX = 3;
+
 /**
- * 連続で解いた日数。
- * 今日まだ解いていなくても、昨日まで続いていれば記録は生きている扱いにする
- * （その日のうちに解けば途切れないので、朝の時点で0にしない）。
+ * 連続で書いた日数と、連続フリーズの在庫。
+ *
+ * 状態を保存せず、毎回すべて解答履歴から数え直している。
+ * こうしておくと、バックアップから復元しても別の端末に移しても
+ * フリーズの数が自動的に一致する（ズレようがない）。
+ *
+ * フリーズは Duolingo と同じ挙動にした：
+ *   ・書けなかった日に自動で1つ消費し、記録は途切れない
+ *   ・ただしその日は「連続日数」に加算されない（守るだけ）
+ *   ・連続で休むと、その日数ぶん消費する
+ *   ・今日はまだ終わっていないので、消費も途切れ判定もしない
  */
 export function computeStreak(attempts) {
   const days = new Set(attempts.map((a) => dayKey(a.createdAt)));
   const doneToday = days.has(dayKey(Date.now()));
-  if (!days.size) return { count: 0, doneToday: false, total: 0 };
 
-  const cursor = new Date();
-  if (!doneToday) cursor.setDate(cursor.getDate() - 1);
-
-  let count = 0;
-  while (days.has(dayKey(cursor.getTime()))) {
-    count++;
-    cursor.setDate(cursor.getDate() - 1);
+  if (!days.size) {
+    return { count: 0, doneToday: false, total: 0,
+             freezes: 0, frozenDays: [], usedFreezes: 0, toNextFreeze: FREEZE_EVERY };
   }
 
-  return { count, doneToday, total: days.size };
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const todayKey = dayKey(today.getTime());
+
+  const cursor = new Date(`${[...days].sort()[0]}T00:00:00`);
+  let count = 0;
+  let freezes = 0;
+  let usedFreezes = 0;
+  const frozenDays = [];
+
+  while (cursor <= today) {
+    const key = dayKey(cursor.getTime());
+
+    if (days.has(key)) {
+      count++;
+      if (count % FREEZE_EVERY === 0) freezes = Math.min(FREEZE_MAX, freezes + 1);
+    } else if (key !== todayKey) {
+      if (freezes > 0) {
+        freezes--;
+        usedFreezes++;
+        frozenDays.push(key);   // 守られた日。日数は増やさない
+      } else {
+        count = 0;              // 守れなかった。ここで途切れる
+      }
+    }
+    cursor.setDate(cursor.getDate() + 1);
+  }
+
+  const toNextFreeze = freezes >= FREEZE_MAX ? 0 : FREEZE_EVERY - (count % FREEZE_EVERY);
+  return { count, doneToday, total: days.size, freezes, frozenDays, usedFreezes, toNextFreeze };
+}
+
+/** 'YYYY-MM-DD' の前日を返す。 */
+export function previousDayKey(base = Date.now()) {
+  const d = new Date(base);
+  d.setDate(d.getDate() - 1);
+  return dayKey(d.getTime());
 }
 
 /** ストリークの状態に応じた一言。淡々と、でも積み上がりが見えるように。 */
