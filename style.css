@@ -488,11 +488,43 @@ details.reveal .sub-label:first-of-type { margin-top: 4px; }
 }
 .diff-legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: .8rem; color: var(--muted); margin-top: 7px; }
 
+/* ══ 記録の一覧（押すと当時の添削が開く） ══ */
+.attempt-list { display: grid; gap: 8px; }
 .attempt-row {
-  display: flex; justify-content: space-between; align-items: center; gap: 12px;
-  padding: 11px 0; border-bottom: 1px solid var(--border); font-size: .9rem;
+  display: grid; grid-template-columns: 3.1em 1fr 1em;
+  align-items: center; gap: 13px; width: 100%; text-align: left;
+  font: inherit; color: var(--text); cursor: pointer;
+  padding: 11px 14px; border: 1px solid var(--border);
+  border-radius: 10px; background: var(--surface);
+  transition: border-color .15s, transform .06s ease;
 }
-.attempt-row:last-child { border-bottom: 0; }
+.attempt-row:hover { border-color: var(--accent); }
+.attempt-row:active { transform: translateY(1px); }
+.ar-score {
+  font-size: 1.3rem; font-weight: 800; text-align: center;
+  font-variant-numeric: tabular-nums; line-height: 1.2;
+}
+.ar-score.hi { color: var(--good); }
+.ar-score.mid { color: var(--accent); }
+.ar-score.lo { color: var(--warn); }
+.ar-main { min-width: 0; }
+.ar-title {
+  display: block; font-weight: 700; font-size: .95rem;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.ar-meta { display: block; font-size: .78rem; color: var(--muted); }
+.ar-go { color: var(--muted); font-size: 1.3rem; line-height: 1; }
+
+/* ══ 前回との差 ══ */
+.delta {
+  display: flex; flex-direction: column; align-items: flex-start;
+  padding-left: 16px; border-left: 1px solid var(--border);
+}
+.delta-num { font-size: 1.35rem; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.delta-note { font-size: .74rem; color: var(--muted); }
+.delta.up .delta-num { color: var(--good); }
+.delta.down .delta-num { color: var(--warn); }
+.delta.same .delta-num { color: var(--muted); }
 
 /* ══ モーダル ══ */
 .modal-backdrop {

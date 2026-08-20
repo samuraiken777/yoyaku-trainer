@@ -25,6 +25,8 @@ const state = {
   photoBase64: null,
   inputMethod: 'type',
   suppressHlClickUntil: 0,
+  cameFrom: 'home',      // 添削結果を開いた出発点
+  historyFilter: null,   // 特定の問題だけを見ているときの problemId
 };
 
 /* ══════════════ 共通UI ══════════════ */
@@ -221,6 +223,7 @@ async function refreshHome() {
       <div class="row between">
         <button class="btn small open-btn">書く</button>
         <span class="card-tools">
+          ${mine.length ? '<button class="btn ghost small log-btn" title="この問題の添削を読み返す">記録 ' + mine.length + '</button>' : ''}
           <button class="btn ghost small share-btn" title="この問題をファイルに書き出して他の端末に渡す">書き出す</button>
           <button class="btn ghost small danger del-btn">削除</button>
         </span>
@@ -230,6 +233,9 @@ async function refreshHome() {
 
   list.querySelectorAll('.open-btn').forEach((b) => {
     b.onclick = () => openSolve(b.closest('.card').dataset.id);
+  });
+  list.querySelectorAll('.log-btn').forEach((b) => {
+    b.onclick = () => openHistory(b.closest('.card').dataset.id);
   });
   list.querySelectorAll('.share-btn').forEach((b) => {
     b.onclick = async () => {
@@ -247,7 +253,10 @@ async function refreshHome() {
 }
 
 $('#nav-home').onclick = () => { refreshHome(); show('home'); };
-$('#back-home').onclick = () => { refreshHome(); show('home'); };
+$('#back-home').onclick = () => {
+  if (state.cameFrom === 'history') openHistory(state.historyFilter);
+  else { refreshHome(); show('home'); }
+};
 $('#go-create').onclick = () => {
   $('#src-text').value = '';
   $('#src-title').value = '';
@@ -621,7 +630,11 @@ $('#grade-btn').onclick = async () => {
     updateCost();
     idle();
 
-    $('#result-body').innerHTML = renderResult(problem, attempt);
+    const past = (await store.listAttempts(problem.id)).filter((a) => a.id !== attempt.id);
+    state.cameFrom = 'home';
+    state.historyFilter = null;
+    $('#back-home').textContent = '問題一覧にもどる';
+    $('#result-body').innerHTML = renderResult(problem, attempt, past[0] || null);
     show('result');
     animateScore(json.totalScore);
   } catch (e) {
@@ -716,12 +729,54 @@ $('#html-btn').onclick = () => {
 
 /* ══════════════ 履歴 ══════════════ */
 
-async function openHistory() {
-  const attempts = await store.listAttempts();
+async function openHistory(problemId = null) {
+  const all = await store.listAttempts();
   const problems = await store.listProblems();
   const byId = Object.fromEntries(problems.map((p) => [p.id, p]));
+
+  const attempts = problemId ? all.filter((a) => a.problemId === problemId) : all;
+  state.historyFilter = problemId;
+
+  $('#history-title').textContent = problemId
+    ? `${byId[problemId]?.title || 'この問題'} の記録`
+    : 'これまでの記録';
+
+  $('#history-nav').innerHTML = problemId
+    ? '<button class="btn ghost small" id="history-all">すべての記録を見る</button>'
+    : '';
+  const allBtn = $('#history-all');
+  if (allBtn) allBtn.onclick = () => openHistory(null);
+
   $('#history-body').innerHTML = renderHistory(attempts, byId);
+
+  $('#history-body').querySelectorAll('.attempt-row').forEach((row) => {
+    row.onclick = () => openAttempt(row.dataset.attempt);
+  });
+
   show('history');
+}
+
+/** 過去の添削を、そのときのまま開き直す。 */
+async function openAttempt(attemptId) {
+  const attempt = await store.getAttempt(attemptId);
+  if (!attempt) return;
+  const problem = await store.getProblem(attempt.problemId);
+  if (!problem) {
+    alert('この問題は削除されているため、添削を開けません。');
+    return;
+  }
+
+  // 同じ問題の、これより前の回（比較用）
+  const past = (await store.listAttempts(problem.id))
+    .filter((a) => a.createdAt < attempt.createdAt);
+
+  state.problem = problem;
+  state.attempt = attempt;
+  state.cameFrom = 'history';
+
+  $('#back-home').textContent = '記録一覧にもどる';
+  $('#result-body').innerHTML = renderResult(problem, attempt, past[0] || null);
+  show('result');
 }
 
 document.addEventListener('click', (e) => {

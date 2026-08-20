@@ -116,7 +116,19 @@ export function durationLabel(sec) {
   if (typeof sec !== 'number' || sec <= 0) return '';
   const m = Math.floor(sec / 60);
   const s = sec % 60;
-  return `　所要 ${m ? `${m}分` : ''}${s}秒`;
+  if (!m) return `　所要 ${s}秒`;
+  return `　所要 ${m}分${s ? `${s}秒` : ''}`;
+}
+
+/** 同じ問題の前回と比べた増減。前回がなければ何も出さない。 */
+function prevDelta(score, prev) {
+  if (!prev) return '';
+  const d = clampScore(score) - clampScore(prev.result?.totalScore);
+  const when = new Date(prev.createdAt).toLocaleDateString('ja-JP');
+  const cls = d > 0 ? 'up' : d < 0 ? 'down' : 'same';
+  const sign = d > 0 ? `+${d}` : d < 0 ? `${d}` : '±0';
+  return `<div class="delta ${cls}" title="${when} の同じ問題と比べて">`
+    + `<span class="delta-num">${sign}</span><span class="delta-note">前回 ${clampScore(prev.result?.totalScore)}点</span></div>`;
 }
 
 /** 点数帯で色を変える。 */
@@ -127,7 +139,7 @@ function scoreClass(n) {
   return 'lo';
 }
 
-export function renderResult(problem, attempt) {
+export function renderResult(problem, attempt, prev = null) {
   const r = attempt.result;
   const target = problem.targetChars;
   const status = charStatus(attempt.charCount, target);
@@ -175,6 +187,7 @@ export function renderResult(problem, attempt) {
   return `
   <div class="score-head">
     <div class="score-num ${scoreClass(r.totalScore)}"><span class="score-val">${clampScore(r.totalScore)}</span><small> / 100</small></div>
+    ${prevDelta(r.totalScore, prev)}
     <div>
       <div><strong>${attempt.charCount}字</strong>${target ? ` / 指定 ${target}字（${statusLabel}）` : ''}${durationLabel(attempt.durationSec)}</div>
       <div class="muted small">${new Date(attempt.createdAt).toLocaleString('ja-JP')}${attempt.inputMethod === 'photo' ? '・手書きを撮影' : ''}</div>
@@ -291,11 +304,19 @@ export function renderHistory(attempts, problemsById) {
 
   const rowsHtml = attempts.map((a) => {
     const p = problemsById[a.problemId];
-    return `<div class="attempt-row">
-      <span>${esc(p ? p.title : '（削除された問題）')}</span>
-      <span class="muted">${new Date(a.createdAt).toLocaleDateString('ja-JP')}</span>
-      <strong>${clampScore(a.result.totalScore)}点</strong>
-    </div>`;
+    const d = new Date(a.createdAt);
+    const when = `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    const bits = [when, `${a.charCount}字`];
+    if (a.durationSec) bits.push(durationLabel(a.durationSec).replace('　', ''));
+    if (a.inputMethod === 'photo') bits.push('手書き');
+    return `<button class="attempt-row" data-attempt="${a.id}">
+      <span class="ar-score ${scoreClass(a.result.totalScore)}">${clampScore(a.result.totalScore)}</span>
+      <span class="ar-main">
+        <span class="ar-title">${esc(p ? p.title : '（削除された問題）')}</span>
+        <span class="ar-meta">${bits.join('　・　')}</span>
+      </span>
+      <span class="ar-go" aria-hidden="true">›</span>
+    </button>`;
   }).join('');
 
   const wk = weeklySummary(attempts);
@@ -328,6 +349,7 @@ export function renderHistory(attempts, problemsById) {
     <p class="note">いま一番の課題は<strong>「${ASPECTS[weakest[0]]}」</strong>（平均${weakest[1]}点）です。</p>
 
     <h2>書いた記録</h2>
-    <div>${rowsHtml}</div>
+    <p class="note">押すと、そのときの添削をそのまま読み返せます。</p>
+    <div class="attempt-list">${rowsHtml}</div>
   `;
 }
