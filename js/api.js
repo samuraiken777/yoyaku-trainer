@@ -3,6 +3,8 @@
 // CORS は `anthropic-dangerous-direct-browser-access: true` ヘッダで有効になる。
 // キーはこの端末の localStorage にのみ保存し、他のどこにも送らない。
 
+import { getPreset } from './config.js';
+
 const API_URL = 'https://api.anthropic.com/v1/messages';
 const API_VERSION = '2023-06-01';
 
@@ -12,7 +14,8 @@ const COST_STORAGE = 'yoyaku.cost';
 /** 1トークンあたり USD（$/1M トークン ÷ 1e6） */
 const PRICING = {
   'claude-opus-5':   { in: 5 / 1e6,  out: 25 / 1e6 },
-  'claude-sonnet-5': { in: 2 / 1e6,  out: 10 / 1e6 }, // 導入価格（2026-08-31まで。以降は $3/$15）
+  'claude-sonnet-5-5': { in: 2 / 1e6, out: 10 / 1e6 }, // $2/$10 per MTok（要 Console で最終確認）
+  'claude-sonnet-5':   { in: 2 / 1e6, out: 10 / 1e6 }, // 旧モデル（連携の残りに備えて残す）
 };
 const USD_JPY = 150; // 概算表示用
 
@@ -83,7 +86,7 @@ export async function callClaude({
   const body = { model, max_tokens: maxTokens, messages };
   if (system) body.system = system;
   if (tools) body.tools = tools;
-  // 省略時は各モデルの既定（Opus 5 / Sonnet 5 とも adaptive thinking が有効）に任せる
+  // 省略時は各モデルの既定（Opus 5 / Sonnet 5.5 とも adaptive thinking が有効）に任せる
   if (thinking) body.thinking = thinking;
 
   const outputConfig = { effort };
@@ -189,7 +192,7 @@ async function readError(res) {
  */
 export async function testConnection() {
   const res = await callClaude({
-    model: 'claude-sonnet-5',
+    model: getPreset().model,
     effort: 'low',
     thinking: { type: 'disabled' },
     maxTokens: 64,
