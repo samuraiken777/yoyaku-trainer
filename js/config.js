@@ -8,23 +8,23 @@ const PRESET_KEY = 'yoyaku.preset';
 export const PRESETS = {
   fast: {
     label: '速さ優先',
-    model: 'claude-sonnet-5-5',
+    model: 'claude-sonnet-5-6',
     effort: 'low',
-    desc: 'Sonnet 5.5 / 浅め',
+    desc: 'Sonnet 5.6 / 浅め',
     note: '1回10〜15秒・1問あたり約7円。数をこなす日はこれで十分。',
   },
   standard: {
     label: '標準（おすすめ）',
-    model: 'claude-sonnet-5-5',
+    model: 'claude-sonnet-5-6',
     effort: 'medium',
-    desc: 'Sonnet 5.5 / 標準',
+    desc: 'Sonnet 5.6 / 標準',
     note: '1回15〜30秒・1問あたり約10円。速さと質のバランスが良い。',
   },
   careful: {
     label: '質を優先',
-    model: 'claude-sonnet-5-5',
+    model: 'claude-sonnet-5-6',
     effort: 'high',
-    desc: 'Sonnet 5.5 / 深め',
+    desc: 'Sonnet 5.6 / 深め',
     note: '1回25〜45秒・1問あたり約13円。採点が浅いと感じたらここへ。',
   },
   best: {

@@ -14,7 +14,8 @@ const COST_STORAGE = 'yoyaku.cost';
 /** 1トークンあたり USD（$/1M トークン ÷ 1e6） */
 const PRICING = {
   'claude-opus-5':   { in: 5 / 1e6,  out: 25 / 1e6 },
-  'claude-sonnet-5-5': { in: 2 / 1e6, out: 10 / 1e6 }, // $2/$10 per MTok（要 Console で最終確認）
+  'claude-sonnet-5-6': { in: 2 / 1e6, out: 10 / 1e6 }, // $2/$10 per MTok（公式の料金表）
+  'claude-sonnet-5-5': { in: 2 / 1e6, out: 10 / 1e6 }, // 旧モデル
   'claude-sonnet-5':   { in: 2 / 1e6, out: 10 / 1e6 }, // 旧モデル（連携の残りに備えて残す）
 };
 const USD_JPY = 150; // 概算表示用
@@ -86,7 +87,7 @@ export async function callClaude({
   const body = { model, max_tokens: maxTokens, messages };
   if (system) body.system = system;
   if (tools) body.tools = tools;
-  // 省略時は各モデルの既定（Opus 5 / Sonnet 5.5 とも adaptive thinking が有効）に任せる
+  // 省略時は各モデルの既定に任せる。Sonnet 5.6 は thinking を無効にできない（指定すると 400）
   if (thinking) body.thinking = thinking;
 
   const outputConfig = { effort };
@@ -139,6 +140,10 @@ export async function callClaude({
       .map((b) => b.text)
       .join('')
       .trim();
+
+    if (data.stop_reason === 'schema_enforcement_failed') {
+      throw new ApiError('AIの応答が決められた形式になりませんでした。もう一度試してください。');
+    }
 
     if (data.stop_reason === 'max_tokens') {
       throw new ApiError('応答が上限に達して途中で切れました。本文が長すぎる可能性があります。');
@@ -194,8 +199,7 @@ export async function testConnection() {
   const res = await callClaude({
     model: getPreset().model,
     effort: 'low',
-    thinking: { type: 'disabled' },
-    maxTokens: 64,
+    maxTokens: 2048,
     maxRetries: 0,
     messages: [{ role: 'user', content: 'OK とだけ返してください。' }],
   });

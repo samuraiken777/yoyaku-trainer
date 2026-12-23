@@ -166,9 +166,9 @@ git add -A; git commit -m "update"; git push
 
 | モード | モデル / effort | 目安 |
 |---|---|---|
-| 速さ優先 | Sonnet 5.5 / low | 10〜15秒・1問約7円 |
-| **標準（既定）** | Sonnet 5.5 / medium | 15〜30秒・1問約10円 |
-| 質を優先 | Sonnet 5.5 / high | 25〜45秒・1問約13円 |
+| 速さ優先 | Sonnet 5.6 / low | 10〜15秒・1問約7円 |
+| **標準（既定）** | Sonnet 5.6 / medium | 15〜30秒・1問約10円 |
+| 質を優先 | Sonnet 5.6 / high | 25〜45秒・1問約13円 |
 | 最高品質 | Opus 5 / high | 40〜90秒・1問約25円 |
 
 - 数をこなす日は「速さ優先」、じっくり1問やる日は「質を優先」
@@ -177,7 +177,7 @@ git add -A; git commit -m "update"; git push
 
 設定は端末に保存され、次回以降も引き継がれる。中身は [`js/config.js`](js/config.js) の `PRESETS` にまとまっている。
 
-> Sonnet 5.5 の単価は $2/$10 per MTok（公式ドキュメントの報告値）。Console の Usage で実際の請求を確認すること。
+> Sonnet 5.6 の単価は $2/$10 per MTok（公式の料金表。Sonnet 5.5 と同額）。Sonnet 5.6 は thinking を無効にできないため、アプリは thinking を指定しない。
 > 右上のバッジにこの端末での累計利用額（概算・1USD=150円換算）が出る。正確な請求額は Console で確認すること。
 
 ## レポート出力
