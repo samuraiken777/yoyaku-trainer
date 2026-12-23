@@ -29,10 +29,10 @@ export const PRESETS = {
   },
   best: {
     label: '最高品質',
-    model: 'claude-opus-5',
+    model: 'claude-opus-5-6',
     effort: 'high',
-    desc: 'Opus 5 / 深め',
-    note: '1回40〜90秒・1問あたり約25円。難関二次レベルの読み込みが要るとき。',
+    desc: 'Opus 5.6 / 深め',
+    note: '1回40〜90秒・1問あたり約20円。難関二次レベルの読み込みが要るとき。',
   },
 };
 

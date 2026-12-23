@@ -14,6 +14,7 @@ const COST_STORAGE = 'yoyaku.cost';
 /** 1トークンあたり USD（$/1M トークン ÷ 1e6） */
 const PRICING = {
   'claude-opus-5':   { in: 5 / 1e6,  out: 25 / 1e6 },
+  'claude-opus-5-6':   { in: 4 / 1e6, out: 20 / 1e6 }, // $4/$20 per MTok（公式の料金表）
   'claude-sonnet-5-6': { in: 2 / 1e6, out: 10 / 1e6 }, // $2/$10 per MTok（公式の料金表）
   'claude-sonnet-5-5': { in: 2 / 1e6, out: 10 / 1e6 }, // 旧モデル
   'claude-sonnet-5':   { in: 2 / 1e6, out: 10 / 1e6 }, // 旧モデル（連携の残りに備えて残す）
@@ -71,7 +72,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
  * schema を渡すと structured outputs でJSONを強制し、パース済みの値を json に入れて返す。
  */
 export async function callClaude({
-  model = 'claude-opus-5',
+  model = 'claude-sonnet-5-6',
   system,
   messages,
   schema = null,
